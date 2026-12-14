@@ -1,0 +1,13 @@
+# Archivos generados por DriverScout (no subir a Git)
+cache/
+descargas/
+reportes/
+logs/
+kit_rescate/
+portable/
+
+# Compilación .NET / Visual Studio
+dotnet/**/bin/
+dotnet/**/obj/
+.vs/
+*.user

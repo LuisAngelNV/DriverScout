@@ -1,0 +1,545 @@
+<Window x:Class="DriverScout.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="DriverScout — Análisis y actualización oficial de drivers"
+        Icon="Assets/DriverScout.ico"
+        Height="740" Width="1160" MinHeight="620" MinWidth="960"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgPrimary}">
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="245"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- BARRA LATERAL -->
+        <Border Grid.Column="0" Background="{StaticResource BgSidebar}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,0,1,0" Padding="14">
+            <DockPanel LastChildFill="True">
+                <!-- Encabezado y perfil detectado -->
+                <StackPanel DockPanel.Dock="Top">
+                    <StackPanel Orientation="Horizontal" Margin="4,4,0,2">
+                        <Image Source="Assets/DriverScout.png" Width="28" Height="28" Margin="0,0,8,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                        <TextBlock Text="DriverScout" FontSize="21" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" VerticalAlignment="Center"/>
+                        <TextBlock Text="v0.3" FontSize="11" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Bottom" Margin="6,0,0,3"/>
+                    </StackPanel>
+                    <TextBlock Text="Fuentes oficiales · Windows" FontSize="11.5" Foreground="{StaticResource TextSecondary}" Margin="4,0,0,14"/>
+
+                    <Border Background="{StaticResource BgCard}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="10" Margin="0,0,0,14">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Border x:Name="BrandBadge" Background="#0369A1" CornerRadius="4" Padding="6,2">
+                                    <TextBlock x:Name="BrandBadgeText" Text="DETECTANDO..." FontSize="10.5" FontWeight="Bold" Foreground="White"/>
+                                </Border>
+                                <TextBlock x:Name="ProfileStateText" Text="" FontSize="10.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            </StackPanel>
+                            <TextBlock x:Name="SidebarModelText" Text="Analizando equipo..." FontSize="12.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,6,0,2"/>
+                            <TextBlock x:Name="SidebarOsText" Text="" FontSize="11" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Navegación -->
+                    <Button x:Name="NavSummaryBtn" Content="  Inicio y resumen" Style="{StaticResource NavButton}" Click="NavSummary_Click"/>
+                    <Button x:Name="NavUpdatesBtn" Content="  Actualizaciones oficiales" Style="{StaticResource NavButton}" Click="NavUpdates_Click"/>
+                    <Button x:Name="NavDriversBtn" Content="  Drivers instalados" Style="{StaticResource NavButton}" Click="NavDrivers_Click"/>
+                    <Button x:Name="NavHealthBtn"  Content="  Salud del hardware" Style="{StaticResource NavButton}" Click="NavHealth_Click"/>
+                    <Button x:Name="NavCacheBtn"   Content="  Limpieza de caché" Style="{StaticResource NavButton}" Click="NavCache_Click"/>
+                    <Button x:Name="NavRescueBtn"  Content="  Red y Kit de Rescate" Style="{StaticResource NavButton}" Click="NavRescue_Click"/>
+                </StackPanel>
+
+                <!-- Pie de barra lateral -->
+                <StackPanel DockPanel.Dock="Bottom" VerticalAlignment="Bottom">
+                    <Border x:Name="AdminBadge" Background="#1E293B" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Padding="10,7" Margin="0,0,0,8">
+                        <StackPanel>
+                            <TextBlock x:Name="AdminStatusText" Text="Modo: Usuario" FontSize="12" FontWeight="SemiBold"/>
+                            <Button x:Name="ElevateBtn" Content="Reabrir como Administrador" Style="{StaticResource SecondaryButton}" Margin="0,6,0,0" Padding="8,5" FontSize="11.5" Click="Elevate_Click"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="Re-detectar equipo" Style="{StaticResource SecondaryButton}" Margin="0,0,0,6" Click="Redetect_Click"/>
+                    <Button Content="Exportar reporte (JSON/CSV)" Style="{StaticResource SecondaryButton}" Click="Export_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <DockPanel Grid.Column="1">
+            <!-- Barra de estado inferior -->
+            <Border DockPanel.Dock="Bottom" Background="{StaticResource BgSidebar}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="16,9">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusText" Text="Listo." FontSize="12.5" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                    <ProgressBar x:Name="BusyBar" Grid.Column="1" Width="150" Height="6" IsIndeterminate="True" Visibility="Collapsed" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                </Grid>
+            </Border>
+
+            <!-- Vistas -->
+            <Grid Margin="20">
+                <!-- OVERLAY PRIMERA DETECCIÓN -->
+                <Border x:Name="FirstRunOverlay" Style="{StaticResource CardBorder}" VerticalAlignment="Center" HorizontalAlignment="Center" Width="560" Panel.ZIndex="10" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Detección automática de tu equipo" FontSize="20" FontWeight="Bold" Foreground="{StaticResource AccentBlue}"/>
+                        <TextBlock x:Name="FirstRunSubtitle" Text="Esta es la primera ejecución. DriverScout está identificando la marca, el hardware y las fuentes oficiales disponibles para este equipo..." TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,8,0,14" FontSize="13.5"/>
+
+                        <ProgressBar x:Name="FirstRunProgress" Height="6" IsIndeterminate="True" Margin="0,0,0,14"/>
+
+                        <Border x:Name="FirstRunResultBox" Background="{StaticResource BgCardAlt}" BorderBrush="{StaticResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="14" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock x:Name="FirstRunDetectedTitle" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentGreen}"/>
+                                <TextBlock x:Name="FirstRunDetectedDetails" TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,6,0,10" FontSize="12.5"/>
+                                <TextBlock Text="Fuentes oficiales activadas automáticamente:" FontWeight="SemiBold" FontSize="12.5" Margin="0,0,0,4"/>
+                                <TextBlock x:Name="FirstRunSourcesText" TextWrapping="Wrap" Foreground="{StaticResource AccentBlue}" FontSize="12.5"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Button x:Name="FirstRunContinueBtn" Content="Continuar al panel principal" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Margin="0,16,0,0" Visibility="Collapsed" Click="FirstRunContinue_Click"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- VISTA 1: RESUMEN -->
+                <ScrollViewer x:Name="ViewSummary" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Resumen del equipo" FontSize="22" FontWeight="Bold"/>
+                                <TextBlock x:Name="SummarySubtitle" Text="Perfil cargado automáticamente" FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button Content="Analizar ahora" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="RefreshAnalysis_Click"/>
+                        </DockPanel>
+
+                        <!-- Tarjetas KPI -->
+                        <UniformGrid Columns="4" Margin="0,0,0,16">
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="FABRICANTE" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBlock x:Name="KpiBrand" Text="-" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="KpiPlatform" Text="" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="4,0">
+                                <StackPanel>
+                                    <TextBlock Text="PROBLEMAS / SIN DRIVER" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBlock x:Name="KpiProblems" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentGreen}" Margin="0,4,0,0"/>
+                                    <TextBlock Text="Dispositivos con error" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="4,0">
+                                <StackPanel>
+                                    <TextBlock Text="DRIVERS A REVISAR" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBlock x:Name="KpiOldDrivers" Text="0" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentAmber}" Margin="0,4,0,0"/>
+                                    <TextBlock x:Name="KpiTotalDrivers" Text="Total: 0" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="BIOS" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                                    <TextBlock x:Name="KpiBios" Text="-" FontSize="16" FontWeight="Bold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="KpiBiosDate" Text="" FontSize="11.5" Foreground="{StaticResource TextSecondary}"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- Ficha técnica + Fuentes activas -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.4*"/>
+                                <ColumnDefinition Width="1*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource CardBorder}" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock Text="Información del sistema" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="SystemSpecsText" FontSize="13" LineHeight="22" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Fuentes oficiales activas" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="ActiveSourcesText" FontSize="13" LineHeight="22" Foreground="{StaticResource AccentBlue}" TextWrapping="Wrap"/>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <Button x:Name="OpenVendorUrlBtn" Content="Portal del fabricante" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="OpenVendorUrl_Click"/>
+                                        <Button x:Name="OpenGpuUrlBtn" Content="Drivers de GPU" Style="{StaticResource SecondaryButton}" Click="OpenGpuUrl_Click"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Alerta de problemas si existen -->
+                        <Border x:Name="ProblemsCard" Style="{StaticResource CardBorder}" Margin="0,16,0,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="Dispositivos con problemas o sin driver" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentRed}" Margin="0,0,0,8"/>
+                                <DataGrid x:Name="ProblemsGrid" MaxHeight="200" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Código" Binding="{Binding Codigo}" Width="70"/>
+                                        <DataGridTextColumn Header="Dispositivo" Binding="{Binding Dispositivo}" Width="240"/>
+                                        <DataGridTextColumn Header="Problema" Binding="{Binding Problema}" Width="200"/>
+                                        <DataGridTextColumn Header="Fabricante" Binding="{Binding FabricanteHW}" Width="140"/>
+                                        <DataGridTextColumn Header="Hardware ID" Binding="{Binding HardwareId}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- VISTA 2: ACTUALIZACIONES -->
+                <ScrollViewer x:Name="ViewUpdates" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Actualizaciones desde fuentes oficiales" FontSize="22" FontWeight="Bold" Margin="0,0,0,14"/>
+
+                        <!-- Sección Fabricante (HP automático) -->
+                        <Border x:Name="HpPanel" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock x:Name="VendorCatalogTitle" Text="Catálogo oficial del fabricante" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}"/>
+                                        <TextBlock x:Name="HpSummaryText" Text="Pulsa 'Buscar actualizaciones' para comparar tus drivers con el catálogo oficial de tu equipo." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button x:Name="VendorCheckBtn" Content="Buscar en catálogo" Style="{StaticResource PrimaryButton}" Click="CheckHp_Click" Margin="0,0,8,0"/>
+                                        <Button x:Name="HpDownloadBtn" Content="Descargar seleccionados" Style="{StaticResource SecondaryButton}" Click="DownloadHp_Click" Margin="0,0,8,0" IsEnabled="False"/>
+                                        <Button x:Name="HpInstallBtn" Content="Instalar seleccionados" Style="{StaticResource PrimaryButton}" Click="InstallHp_Click" IsEnabled="False"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <TextBlock x:Name="HpBiosNotice" Text="" Foreground="{StaticResource AccentAmber}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+
+                                <DataGrid x:Name="HpUpdatesGrid" MaxHeight="220">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
+                                        <DataGridTextColumn Header="ID" Binding="{Binding Id}" Width="95" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Paquete" Binding="{Binding Nombre}" Width="240" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Versión" Binding="{Binding Version}" Width="110" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Tipo" Binding="{Binding Motivo}" Width="75" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="MB" Binding="{Binding TamanoMB}" Width="60" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Dispositivos" Binding="{Binding DispositivosTexto}" Width="*" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Aviso si NO es HP -->
+                        <Border x:Name="NonHpPanel" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock x:Name="NonHpTitle" Text="Equipo no HP detectado" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}"/>
+                                <TextBlock x:Name="NonHpDesc" Text="Para este fabricante, DriverScout usa Windows Update y los paquetes oficiales de Microsoft. También puedes abrir directamente el portal oficial del fabricante." TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,4,0,10"/>
+                                <Button Content="Abrir portal oficial del fabricante" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Left" Click="OpenVendorUrl_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Windows Update -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Windows Update (Microsoft)" FontSize="15.5" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="WuSummaryText" Text="Consulta drivers oficiales publicados por Microsoft para tu hardware (puede tardar 1-2 min)." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Content="Buscar en Windows Update" Style="{StaticResource PrimaryButton}" Click="CheckWu_Click" Margin="0,0,8,0"/>
+                                        <Button x:Name="WuInstallBtn" Content="Instalar seleccionados" Style="{StaticResource SecondaryButton}" Click="InstallWu_Click" IsEnabled="False"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DataGrid x:Name="WuGrid" MaxHeight="190">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
+                                        <DataGridTextColumn Header="Driver" Binding="{Binding Titulo}" Width="300" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Fecha" Binding="{Binding FechaDisponible}" Width="100" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="MB" Binding="{Binding TamanoMB}" Width="65" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Hardware ID" Binding="{Binding HardwareId}" Width="*" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Visual C++ / Runtimes -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Microsoft Visual C++ Redistributable" FontSize="15.5" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="VcSummaryText" Text="Compara tus versiones de Visual C++ con los instaladores oficiales firmados por Microsoft." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button Content="Comprobar Visual C++" Style="{StaticResource SecondaryButton}" Click="CheckVc_Click" Margin="0,0,8,0"/>
+                                        <Button x:Name="VcInstallBtn" Content="Instalar faltantes / actualizar" Style="{StaticResource PrimaryButton}" Click="InstallVc_Click" IsEnabled="False"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <DataGrid x:Name="VcGrid" MaxHeight="140" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Arq." Binding="{Binding Arquitectura}" Width="70"/>
+                                        <DataGridTextColumn Header="Instalada" Binding="{Binding Instalada}" Width="150"/>
+                                        <DataGridTextColumn Header="Última oficial" Binding="{Binding Ultima}" Width="150"/>
+                                        <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="120"/>
+                                        <DataGridTextColumn Header="Archivo verificado" Binding="{Binding Archivo}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- VISTA 3: DRIVERS INSTALADOS -->
+                <DockPanel x:Name="ViewDrivers" Visibility="Collapsed">
+                    <StackPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                        <TextBlock Text="Inventario de drivers instalados" FontSize="22" FontWeight="Bold" Margin="0,0,0,10"/>
+                        <DockPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox x:Name="DriverSearchBox" Width="280" TextChanged="DriverFilter_Changed" ToolTip="Buscar por dispositivo, proveedor o clase..."/>
+                                <ComboBox x:Name="DriverStateFilter" Width="170" Margin="10,0,0,0" SelectionChanged="DriverFilter_Changed">
+                                    <ComboBoxItem Content="Todos" IsSelected="True"/>
+                                    <ComboBoxItem Content="Antiguo"/>
+                                    <ComboBoxItem Content="Revisar"/>
+                                    <ComboBoxItem Content="Reciente"/>
+                                    <ComboBoxItem Content="Generico"/>
+                                </ComboBox>
+                            </StackPanel>
+                            <TextBlock x:Name="DriverCountText" Text="0 drivers" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </StackPanel>
+
+                    <DataGrid x:Name="DriversGrid" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Dispositivo" Binding="{Binding Dispositivo}" Width="280"/>
+                            <DataGridTextColumn Header="Clase" Binding="{Binding Clase}" Width="120"/>
+                            <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="160"/>
+                            <DataGridTextColumn Header="Versión" Binding="{Binding Version}" Width="130"/>
+                            <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha}" Width="95"/>
+                            <DataGridTextColumn Header="Años" Binding="{Binding Edad}" Width="60"/>
+                            <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="90"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+
+                <!-- VISTA 6: SALUD DEL HARDWARE -->
+                <ScrollViewer x:Name="ViewHealth" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Salud del hardware y alertas" FontSize="22" FontWeight="Bold"/>
+                                <TextBlock Text="Estado de SSD/discos (vida útil SMART), batería, temperaturas, ventiladores y memoria RAM." FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button Content="Actualizar sensores" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="RefreshHealth_Click"/>
+                        </DockPanel>
+
+                        <!-- Aviso si no es Admin -->
+                        <Border x:Name="HealthAdminBanner" Background="#3B2A0C" BorderBrush="{StaticResource AccentAmber}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,0,14" Visibility="Collapsed">
+                            <DockPanel>
+                                <TextBlock Text="⚠ Ejecutando como Usuario: Windows requiere permisos de Administrador para leer vida útil (%) del SSD, temperatura SMART, horas de uso y zonas térmicas." Foreground="#FDE68A" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                                <Button Content="Reabrir como Admin" Style="{StaticResource SecondaryButton}" HorizontalAlignment="Right" Margin="12,0,0,0" Click="Elevate_Click"/>
+                            </DockPanel>
+                        </Border>
+
+                        <!-- Alertas proactivas -->
+                        <Border x:Name="HealthAlertsCard" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock x:Name="HealthAlertsTitle" Text="Alertas del sistema" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                <TextBlock x:Name="HealthAlertsText" Text="Pulsa 'Actualizar sensores' para revisar el estado de tu hardware." FontSize="13" LineHeight="22" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Discos físicos y vida útil SSD -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Discos físicos y vida útil del SSD (SMART)" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}" Margin="0,0,0,10"/>
+                                <DataGrid x:Name="HealthDisksGrid" MaxHeight="180" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Disco" Binding="{Binding Modelo}" Width="240"/>
+                                        <DataGridTextColumn Header="Tipo" Binding="{Binding Tipo}" Width="75"/>
+                                        <DataGridTextColumn Header="GB" Binding="{Binding TamanoGB}" Width="65"/>
+                                        <DataGridTextColumn Header="Salud" Binding="{Binding Salud}" Width="90"/>
+                                        <DataGridTextColumn Header="Vida útil" Binding="{Binding VidaTexto}" Width="110"/>
+                                        <DataGridTextColumn Header="Temp." Binding="{Binding TempTexto}" Width="75"/>
+                                        <DataGridTextColumn Header="Horas" Binding="{Binding HorasTexto}" Width="85"/>
+                                        <DataGridTextColumn Header="Errores" Binding="{Binding Errores}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+
+                                <TextBlock Text="Espacio en unidades" FontSize="13.5" FontWeight="SemiBold" Margin="0,14,0,6"/>
+                                <DataGrid x:Name="HealthVolumesGrid" MaxHeight="130" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Unidad" Binding="{Binding Unidad}" Width="80"/>
+                                        <DataGridTextColumn Header="Etiqueta" Binding="{Binding Etiqueta}" Width="180"/>
+                                        <DataGridTextColumn Header="Total (GB)" Binding="{Binding TotalGB}" Width="100"/>
+                                        <DataGridTextColumn Header="Libre (GB)" Binding="{Binding LibreGB}" Width="100"/>
+                                        <DataGridTextColumn Header="% Libre" Binding="{Binding LibrePct}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Fila inferior: Batería / Temperaturas & Ventiladores / RAM -->
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                <Border x:Name="HealthBatteryCard" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <TextBlock Text="Batería (laptop)" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}" Margin="0,0,0,8"/>
+                                        <TextBlock x:Name="HealthBatteryText" FontSize="13" LineHeight="22" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource CardBorder}">
+                                    <StackPanel>
+                                        <TextBlock Text="Temperaturas y ventiladores" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}" Margin="0,0,0,8"/>
+                                        <TextBlock x:Name="HealthThermalText" FontSize="13" LineHeight="22" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <Border Grid.Column="1" Style="{StaticResource CardBorder}" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Memoria RAM y sistema" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}" Margin="0,0,0,8"/>
+                                    <TextBlock x:Name="HealthRamSummaryText" FontSize="13" LineHeight="22" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                                    <DataGrid x:Name="HealthRamGrid" MaxHeight="160" IsReadOnly="True">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Slot" Binding="{Binding Slot}" Width="110"/>
+                                            <DataGridTextColumn Header="GB" Binding="{Binding CapacidadGB}" Width="55"/>
+                                            <DataGridTextColumn Header="MHz" Binding="{Binding VelocidadMHz}" Width="75"/>
+                                            <DataGridTextColumn Header="Fabricante" Binding="{Binding Fabricante}" Width="*"/>
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- VISTA 5: LIMPIEZA DE CACHÉ -->
+                <ScrollViewer x:Name="ViewCache" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel>
+                        <DockPanel Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Limpieza de caché de drivers y temporales" FontSize="22" FontWeight="Bold"/>
+                                <TextBlock Text="Elimina versiones viejas acumuladas en Windows DriverStore y restos de instaladores sin tocar ningún driver activo." FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                            </StackPanel>
+                            <Button Content="Analizar caché ahora" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ScanCache_Click"/>
+                        </DockPanel>
+
+                        <!-- Tarjeta DriverStore -->
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Windows DriverStore (paquetes oem*.inf sin uso)" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}"/>
+                                        <TextBlock x:Name="CacheDriverSummaryText" Text="Pulsa 'Analizar caché ahora' para detectar versiones obsoletas que quedaron tras actualizar." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <Button x:Name="CacheSelectObsoleteBtn" Content="Marcar solo obsoletos" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="SelectObsoleteCache_Click" IsEnabled="False"/>
+                                        <Button x:Name="CacheCleanDriversBtn" Content="Eliminar seleccionados (admin)" Style="{StaticResource PrimaryButton}" Click="CleanDriverCache_Click" IsEnabled="False"/>
+                                    </StackPanel>
+                                </DockPanel>
+
+                                <TextBlock Text="Nota: 'Obsoleto' = ya tienes una versión más nueva activa (seguro de eliminar). 'SinUso' = ningún dispositivo conectado lo usa ahora (puede ser un USB desconectado; va desmarcado por seguridad)." FontSize="11.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+
+                                <DataGrid x:Name="CacheDriversGrid" MaxHeight="260">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
+                                        <DataGridTextColumn Header="INF" Binding="{Binding InfPublicado}" Width="85" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Paquete original" Binding="{Binding NombreOriginal}" Width="180" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="160" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Versión caché" Binding="{Binding Version}" Width="110" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Versión activa" Binding="{Binding VersionActiva}" Width="110" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="MB" Binding="{Binding TamanoMB}" Width="60" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="*" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Tarjeta Temporales -->
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Carpetas temporales de instaladores (HP, AMD, NVIDIA, Dell, Lenovo / Descargas)" FontSize="15.5" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="CacheTempSummaryText" Text="Instaladores ya descomprimidos o descargados que ocupan espacio en disco." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <Button x:Name="CacheCleanTempsBtn" Content="Limpiar temporales seleccionados" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="CleanTempCache_Click" IsEnabled="False"/>
+                                </DockPanel>
+
+                                <DataGrid x:Name="CacheTempsGrid" MaxHeight="150">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="" Binding="{Binding Selected, UpdateSourceTrigger=PropertyChanged}" Width="38"/>
+                                        <DataGridTextColumn Header="Ubicación" Binding="{Binding Nombre}" Width="310" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Archivos" Binding="{Binding Archivos}" Width="80" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="MB" Binding="{Binding TamanoMB}" Width="75" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="Ruta" Binding="{Binding Ruta}" Width="*" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- VISTA 4: RED Y KIT DE RESCATE -->
+                <ScrollViewer x:Name="ViewRescue" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Adaptadores de red y Kit de Rescate USB" FontSize="22" FontWeight="Bold" Margin="0,0,0,14"/>
+
+                        <Border Style="{StaticResource CardBorder}" Margin="0,0,0,16">
+                            <StackPanel>
+                                <TextBlock Text="Adaptadores de red físicos" FontSize="15.5" FontWeight="SemiBold" Margin="0,0,0,10"/>
+                                <DataGrid x:Name="NetworkGrid" MaxHeight="200" IsReadOnly="True">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Nombre" Binding="{Binding Nombre}" Width="110"/>
+                                        <DataGridTextColumn Header="Estado" Binding="{Binding Estado}" Width="95"/>
+                                        <DataGridTextColumn Header="Hardware" Binding="{Binding Descripcion}" Width="280"/>
+                                        <DataGridTextColumn Header="Versión" Binding="{Binding Version}" Width="120"/>
+                                        <DataGridTextColumn Header="Fecha" Binding="{Binding Fecha}" Width="95"/>
+                                        <DataGridTextColumn Header="Proveedor" Binding="{Binding Proveedor}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardBorder}">
+                            <StackPanel>
+                                <TextBlock Text="Crear Kit de Rescate (para reinstalar Windows sin internet)" FontSize="15.5" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}"/>
+                                <TextBlock Text="Exporta tus drivers actuales a una USB junto con INSTALAR_DRIVERS.cmd. Así, la próxima vez que formatees no dependerás de un cable Ethernet." TextWrapping="Wrap" Foreground="{StaticResource TextSecondary}" Margin="0,4,0,14"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Destino (USB / carpeta):" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="RescueDestCombo" Grid.Column="1"/>
+                                    <Button Content="Refrescar USBs" Grid.Column="2" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" Click="RefreshDrives_Click"/>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="150"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="Qué drivers incluir:" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="RescueScopeCombo" Grid.Column="1">
+                                        <ComboBoxItem Content="Solo red: Ethernet, Wi-Fi y Bluetooth (lo mínimo para tener internet)" Tag="Red" IsSelected="True"/>
+                                        <ComboBoxItem Content="Todos los drivers de fabricantes (red, chipset, audio, video, etc.)" Tag="Terceros"/>
+                                    </ComboBox>
+                                </Grid>
+
+                                <CheckBox x:Name="RescueIncludeToolCheck" Content="Copiar también DriverScout dentro de la USB" Foreground="{StaticResource TextPrimary}" IsChecked="True" Margin="0,0,0,14"/>
+
+                                <Button Content="Crear Kit de Rescate ahora (requiere Admin)" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Click="CreateRescueKit_Click"/>
+                                <TextBlock x:Name="RescueResultText" Margin="0,10,0,0" Foreground="{StaticResource AccentGreen}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+        </DockPanel>
+    </Grid>
+</Window>
