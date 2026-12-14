@@ -85,7 +85,7 @@ $__res = & {{
 {bodyScript}
 }}
 Write-Output '{StartMarker}'
-if ($null -eq $__res) {{ Write-Output 'null' }} else {{ $__res | ConvertTo-Json -Depth 6 -Compress }}
+if ($null -eq $__res) {{ Write-Output 'null' }} else {{ ConvertTo-Json -InputObject $__res -Depth 6 -Compress }}
 Write-Output '{EndMarker}'
 ";
         var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(fullScript));
@@ -128,6 +128,12 @@ Write-Output '{EndMarker}'
         }
 
         var json = text.Substring(startIdx + StartMarker.Length, endIdx - startIdx - StartMarker.Length).Trim();
+        if (string.IsNullOrWhiteSpace(json) || json.Equals("null", StringComparison.OrdinalIgnoreCase))
+        {
+            if (typeof(T).IsGenericType && typeof(T).GetGenericTypeDefinition() == typeof(List<>))
+                return Activator.CreateInstance<T>()!;
+            throw new InvalidOperationException("El motor no devolvió datos.");
+        }
         var result = JsonSerializer.Deserialize<T>(json, _jsonOptions);
         if (result == null)
             throw new InvalidOperationException("No se pudieron interpretar los datos devueltos por el motor.");
@@ -143,7 +149,7 @@ Write-Output '{EndMarker}'
         => RunJsonAsync<List<WindowsUpdateDriverModel>>(@"
 $d = @(Get-DSDrivers)
 $wu = @(Find-DSWindowsUpdateDrivers -DriversInstalados $d)
-if ($wu.Count -eq 0) { '[]' | ConvertFrom-Json } else { $wu }
+,$wu
 ", ct);
 
     public Task<HPCheckResult> CheckVendorCatalogAsync(string marca, string? plataformaId, string? modelo, CancellationToken ct = default)
